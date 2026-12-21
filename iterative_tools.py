@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # tools
-search_tools = TavilySearch(max_result=3)
+search_tools = TavilySearch(max_results=3)
 
 tools = [search_tools]
 
@@ -51,8 +51,8 @@ def writer_node(state: State) -> dict:
     """writes (or rewrites) the LinkedIn post. Can call Tavily to search first."""
     attempt = state.get("attempt", 0) + 1
     topic = state["topic"]
-    previous_feedback = state["review_feedback"]
-
+    previous_feedback = state.get("review_feedback", "")
+    
     if attempt == 1:
         user_message = (
             f"Write a LinkedIn post on this topic {topic}"
@@ -79,7 +79,7 @@ def extract_draft_node(state: State) -> dict:
     last_message = state["messages"][-1]
     draft = last_message.content
     print("\n\n generated post \n {draft}")
-    return {draft: draft}
+    return {"draft": draft}
 
 
 REVIEWER_SYSTEM_PROMPT = (
@@ -115,7 +115,9 @@ def reviewer_node(state: State) -> dict:
     )
     
     review_text=response.content.strip()
-    is_approved="APPROVED" in review_text.upper().split("feedback")[0]
+    verdict_line = review_text.upper().split("FEEDBACK:")[0]
+    is_approved = "VERDICT: APPROVED" in verdict_line
+    
     if "FEEDBACK" in review_text:
         feedback=review_text.split("FEEDBACK:", 1)[1].strip()
     else:
@@ -132,7 +134,7 @@ def reviewer_node(state: State) -> dict:
 
 # router function
 def should_use_tool(state: State):
-    last_message=state['message'][-1]
+    last_message=state['messages'][-1]
     
     if getattr(last_message,'tool_calls',None):
         return "tools"
@@ -140,7 +142,7 @@ def should_use_tool(state: State):
     return "extract_draft"
 
 def should_stop_looping(state: State):
-    if state('is_approved'):
+    if state['is_approved']:
         print("post has been approved")
         return END
     if state['attempt']>=3:
@@ -161,7 +163,7 @@ graph.add_conditional_edges(
     "writer",should_use_tool
 )
 
-graph.add_edge("tools","reviewer")   
+graph.add_edge("tools", "writer")
 graph.add_edge("extract_draft","reviewer")   
 
 graph.add_conditional_edges(
