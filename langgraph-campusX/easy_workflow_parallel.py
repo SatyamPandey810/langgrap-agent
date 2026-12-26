@@ -21,8 +21,6 @@ essay = """Artificial intelligence (AI) has moved from science-fiction
 shorthand into the quiet plumbing of everyday life, enabling computers
 to perceive patterns, learn from data, and assist with decisions.
 """
-
-
 # State
 class UPSCState(TypedDict):
     essay: str
@@ -32,8 +30,6 @@ class UPSCState(TypedDict):
     overall_feedback: str
     individual_scores: Annotated[list[int], operator.add]
     avg_score: float
-
-
 # Agent 1: Language evaluation
 def evaluate_language(state: UPSCState):
 
